@@ -13,10 +13,19 @@ import java.util.Set;
 public class Main {
   public static void main(String[] args) {
     var fcgiInterface = new FCGIInterface();
-    Set<Double> xset = Set.of(-5.0, -4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0);
-    Set<Double> rset = Set.of(1.0, 1.5, 2.0, 2.5, 3.0);
+    Set<BigDecimal> xset = Set.of(
+            BigDecimal.valueOf(-5), BigDecimal.valueOf(-4), BigDecimal.valueOf(-3),
+            BigDecimal.valueOf(-2), BigDecimal.valueOf(-1), BigDecimal.valueOf(0),
+            BigDecimal.valueOf(1), BigDecimal.valueOf(2), BigDecimal.valueOf(3)
+    );
+    Set<BigDecimal> rset = Set.of(
+            BigDecimal.valueOf(1), new BigDecimal("1.5"), BigDecimal.valueOf(2),
+            new BigDecimal("2.5"), BigDecimal.valueOf(3)
+    );
     BigDecimal minusThree = BigDecimal.valueOf(-3.0);
     BigDecimal five = BigDecimal.valueOf(5.0);
+    String header = "Content-Type: application/json; charset=utf-8\r\n\r\n";
+
 
     while (fcgiInterface.FCGIaccept() >= 0) {
       long startTime = System.nanoTime();
@@ -24,7 +33,7 @@ public class Main {
         String body = readRequestBody();
 
         Map<String, String> params = parseBody(body);
-
+        System.out.print(header);
         if (!params.containsKey("x") | !params.containsKey("y") | !params.containsKey("r")){
           String error = """
         {
@@ -44,9 +53,9 @@ public class Main {
           BigDecimal y = new BigDecimal(params.get("y"));
           BigDecimal r = new BigDecimal(params.get("r"));
 
-          if (!xset.contains(x.doubleValue())
+          if (!xset.contains(x)
                   | !(y.compareTo(minusThree) > 0 && y.compareTo(five) < 0)
-                  | !rset.contains(r.doubleValue())){
+                  | !rset.contains(r)){
             String error = """
           {
           "status" : "error",
@@ -66,9 +75,9 @@ public class Main {
           String answerJson = """
           {
             "status" : "ok",
-            "x" : %.1f,
-            "y" : %.1f,
-            "r" : %.1f,
+            "x" : %s,
+            "y" : %s,
+            "r" : %s,
             "hit" : %b,
             "executionTime" : "%.4f",
             "currentTime" : "%s"
@@ -111,7 +120,7 @@ public class Main {
       }
     }
     else if (x.compareTo(zero) <= 0 && y.compareTo(zero) < 0) {
-      BigDecimal rDiv2 = r.divide(new BigDecimal("2"), BigDecimal.ROUND_HALF_UP);
+      BigDecimal rDiv2 = r.divide(BigDecimal.valueOf(2));
       BigDecimal rightSide = x.negate().subtract(rDiv2);
 
       if (y.compareTo(rightSide) >= 0) {
@@ -122,17 +131,23 @@ public class Main {
   }
 
 
-  private static Map<String, String> parseBody(String body){
+  private static Map<String, String> parseBody(String body) {
     Map<String, String> params = new HashMap<>();
+    if (body == null || body.isBlank()) {
+      return params;
+    }
     String[] paramsWithoutSplit = body.split("&");
-    for (int i = 0; i < paramsWithoutSplit.length; i++){
-      String[] oneParam = paramsWithoutSplit[i].split("=");
-      String key = java.net.URLDecoder.decode(oneParam[0], StandardCharsets.UTF_8);
-      String val = java.net.URLDecoder.decode(oneParam[1], StandardCharsets.UTF_8);
-      params.put(key, val);
+    for (String param : paramsWithoutSplit) {
+      String[] oneParam = param.split("=", 2);
+      if (oneParam.length == 2) {
+        String key = java.net.URLDecoder.decode(oneParam[0], StandardCharsets.UTF_8);
+        String val = java.net.URLDecoder.decode(oneParam[1], StandardCharsets.UTF_8);
+        params.put(key, val);
+      }
     }
     return params;
   }
+
 
 
   private static String readRequestBody() throws IOException {

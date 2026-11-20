@@ -6,6 +6,10 @@ async function handleFromSubmit(event){
     const radioR = document.querySelector('input[name="selectR"]:checked')
 
     if (checkRadio(radioX, setX) && checkCoord(-3, 5, labelY) && checkRadio(radioR, setR)) {
+        const labelError = document.getElementById("error")
+        if (labelError){
+            labelError.remove()
+        }
         const x = radioX.value
         const y = formData.get("labelY")
         const r = radioR.value
@@ -15,6 +19,13 @@ async function handleFromSubmit(event){
             addPointRow(formData.get("labelX"), formData.get("labelY"), formData.get("selectR"), status)
         }
     }
+    else{
+        const cell = document.getElementById("Cell_with_button");
+        const label = document.createElement('label')
+        label.id = "error"
+        label.textContent = "Ввод некорректен"
+        cell.append(label)
+    }
 }
 
 function updateCanvas(){
@@ -23,7 +34,7 @@ function updateCanvas(){
         return
     }
     ctx.clearRect(0, 0, widthCanvas, widthCanvas);
-    rawCanvas(select.value)
+    rawCanvas(radio.value)
     restorePoints()
 }
 
@@ -38,10 +49,11 @@ function checkCoord(leftBorder, rightBorder, inputLabel){
         return false
     }
     coordX = coordX.replace(',', '.')
-    coordX = Number(coordX)
-    if (coordX < leftBorder || coordX > rightBorder){
+    const [intPart, fracPart = ""] = coordX.split('.');
+    const highPart = Number(intPart)
+    if (highPart <= leftBorder || highPart >= rightBorder){
         inputLabel.setCustomValidity
-        (`Введенное число не принадлежит диапозону: [${leftBorder}; ${rightBorder}]`)
+        (`Введенное число не принадлежит диапозону: (${leftBorder}; ${rightBorder})`)
     } else {
         inputLabel.setCustomValidity("")
         return true
@@ -50,14 +62,7 @@ function checkCoord(leftBorder, rightBorder, inputLabel){
 }
 
 function checkRadio(radio, setValuesOfSelect){
-    console.log(radio.value, typeof radio.value, !setValuesOfSelect.has(radio.value))
-    if (!setValuesOfSelect.has(radio.value)){
-        radio.setCustomValidity("Разрешается использовать только значения установленные по умолчания")
-        return false
-    }
-    radio.setCustomValidity("")
-    return true
-
+    return radio !== null && setValuesOfSelect.has(radio.value);
 }
 
 function addPointRow(x, y, r, status){
@@ -101,6 +106,7 @@ function restoreTableData(){
     }
 }
 
+
 function restorePoints(){
     for (let ind = locStore.length + 1; ind > 0; ind--){
         let rowData = locStore.getItem(ind);
@@ -121,48 +127,15 @@ form.addEventListener('submit', handleFromSubmit)
 const select = document.getElementsByName("selectR")[0]
 select.onchange = updateCanvas
 
-const radioX_5 = document.getElementById("radioX-5")
-radioX_5.onchange = () => checkRadio(radioX_5, setX)
-
-const radioX_4 = document.getElementById("radioX-4")
-radioX_4.onchange = () => checkRadio(radioX_4, setX)
-
-const radioX_3 = document.getElementById("radioX-3")
-radioX_3.onchange = () => checkRadio(radioX_3, setX)
-
-const radioX_2 = document.getElementById("radioX-2")
-radioX_2.onchange = () => checkRadio(radioX_2, setX)
-
-const radioX_1 = document.getElementById("radioX-1")
-radioX_1.onchange = () => checkRadio(radioX_1, setX)
-
-const radioX0 = document.getElementById("radioX0")
-radioX0.onchange = () => checkRadio(radioX0, setX)
-
-const radioX1 = document.getElementById("radioX1")
-radioX1.onchange = () => checkRadio(radioX1, setX)
-
-const radioX2 = document.getElementById("radioX2")
-radioX2.onchange = () => checkRadio(radioX2, setX)
-
-const radioX3 = document.getElementById("radioX3")
-radioX3.onchange = () => checkRadio(radioX3, setX)
-
-
 const radioR1 = document.getElementById("inputR1")
-radioR1.onchange = () => checkRadio(radioR1, setR)
 
 const radioR1_5 = document.getElementById("inputR1_5")
-radioR1_5.onchange = () => checkRadio(radioR1_5, setR)
 
 const radioR2 = document.getElementById("inputR2")
-radioR2.onchange = () => checkRadio(radioR2, setR)
 
 const radioR2_5 = document.getElementById("inputR2_5")
-radioR2_5.onchange = () => checkRadio(radioR2_5, setR)
 
 const radioR3 = document.getElementById("inputR3")
-radioR3.onchange = () => checkRadio(radioR3, setR)
 
 
 radioR1.onchange = () => updateCanvas()
